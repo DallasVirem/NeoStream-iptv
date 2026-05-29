@@ -1,6 +1,6 @@
 # NeonStream IPTV
 
-[cloudflarebutton]
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/DallasVirem/NeoStream-iptv)
 
 A modern full-stack application template built with React, Vite, Tailwind CSS, and Cloudflare Workers. It features Durable Objects for scalable state management, a REST API powered by Hono, and a polished frontend with shadcn/ui components.
 
@@ -78,7 +78,7 @@ Deploy to Cloudflare Workers with a single command:
 bun run deploy
 ```
 
-[cloudflarebutton]
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/DallasVirem/NeoStream-iptv)
 
 This uses Wrangler to deploy both the static assets and the Worker. Make sure your `wrangler.jsonc` configuration is correct before deploying.
 
