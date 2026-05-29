@@ -77,7 +77,11 @@ function updateWranglerJsonc() {
 }
 
 function runSetupCommands() {
-    const commands = [];
+    const commands = [
+    "bun add react-player@^2.16.0",
+    "bun add hls.js@^1.5.17",
+    "bun add @radix-ui/react-icons@^1.3.2"
+];
     
     if (commands.length === 0) {
         console.log('⊘ No setup commands to run');
