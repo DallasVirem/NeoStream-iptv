@@ -17,18 +17,18 @@ export function AppLayout({ children, container = false, className, contentClass
   });
   return (
     <SidebarProvider defaultOpen={true}>
-      <div className="flex min-h-screen w-full bg-retro-dark text-foreground crt-screen overflow-hidden">
-        <div className="crt-scanline" />
-        <ChannelGuide 
-          channels={channelsData?.items ?? []} 
+      <div className="flex min-h-screen w-full bg-background text-foreground overflow-hidden">
+        <ChannelGuide
+          channels={channelsData?.items ?? []}
           isLoading={isLoading}
         />
-        <SidebarInset className={className}>
-          <div className={container ? "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10 lg:py-12" : ""}>
-            <div className={contentClassName}>{children}</div>
+        <SidebarInset className={cn("bg-brand-mesh", className)}>
+          <div className={container ? "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10 lg:py-12" : "h-full"}>
+            <div className={cn("h-full", contentClassName)}>{children}</div>
           </div>
         </SidebarInset>
       </div>
     </SidebarProvider>
   );
 }
+import { cn } from "@/lib/utils";
