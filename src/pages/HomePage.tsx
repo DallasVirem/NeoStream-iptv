@@ -1,25 +1,38 @@
-import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Settings, Plus, Menu } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
+import { Menu, Plus } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { VideoPlayer } from '@/components/player/VideoPlayer';
 import { ChannelGuide } from '@/components/app-sidebar';
 import { PlaylistInputForm } from '@/components/forms/PlaylistInputForm';
 import { HeaderControls } from '@/components/HeaderControls';
 import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar';
-import { MOCK_CHANNELS } from '@shared/mock-data';
-import { Channel } from '@shared/types';
+import { Channel, ApiResponse } from '@shared/types';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { api } from '@/lib/api-client';
 export function HomePage() {
-  const [activeChannel, setActiveChannel] = useState<Channel>(MOCK_CHANNELS[0]);
+  const [activeChannel, setActiveChannel] = useState<Channel | null>(null);
   const [isAddingPlaylist, setIsAddingPlaylist] = useState(false);
+  const { data: channelsData, isLoading } = useQuery<{ items: Channel[] }>({
+    queryKey: ['channels'],
+    queryFn: () => api<{ items: Channel[] }>('/api/channels'),
+  });
+  const channels = channelsData?.items ?? [];
+  useEffect(() => {
+    if (channels.length > 0 && !activeChannel) {
+      setActiveChannel(channels[0]);
+    }
+  }, [channels, activeChannel]);
   return (
     <SidebarProvider defaultOpen={true}>
       <div className="flex min-h-screen w-full bg-retro-dark text-foreground crt-screen overflow-hidden">
         <div className="crt-scanline" />
-        <ChannelGuide 
-          onSelectChannel={setActiveChannel} 
-          activeChannelId={activeChannel?.id} 
+        <ChannelGuide
+          channels={channels}
+          isLoading={isLoading}
+          onSelectChannel={setActiveChannel}
+          activeChannelId={activeChannel?.id}
         />
         <SidebarInset className="flex flex-col flex-1 relative bg-transparent">
           <header className="flex items-center justify-between p-4 border-b border-white/5 glass z-10">
@@ -57,14 +70,14 @@ export function HomePage() {
                 className="space-y-6"
               >
                 {activeChannel ? (
-                  <VideoPlayer 
-                    streamUrl={activeChannel.streamUrl} 
-                    channelName={activeChannel.name} 
+                  <VideoPlayer
+                    streamUrl={activeChannel.streamUrl}
+                    channelName={activeChannel.name}
                   />
                 ) : (
                   <div className="aspect-video flex items-center justify-center border-2 border-dashed border-primary/20 rounded-lg glass">
-                    <p className="text-muted-foreground font-mono uppercase tracking-tighter">
-                      Select a channel to begin transmission
+                    <p className="text-muted-foreground font-mono uppercase tracking-tighter animate-pulse">
+                      {isLoading ? "Fetching signals..." : "Select a channel to begin transmission"}
                     </p>
                   </div>
                 )}
@@ -74,16 +87,16 @@ export function HomePage() {
                     <div className="space-y-2">
                       <h3 className="text-2xl font-bold">{activeChannel?.name || 'No Channel Selected'}</h3>
                       <p className="text-muted-foreground text-sm">
-                        Source: {activeChannel?.groupTitle || 'General'}
+                        Group: {activeChannel?.groupTitle || 'General'}
                       </p>
                     </div>
                   </div>
                   <div className="glass p-6 rounded-lg border-secondary/10">
-                    <h2 className="text-sm font-mono text-secondary uppercase tracking-widest mb-4">Quick Stats</h2>
+                    <h2 className="text-sm font-mono text-secondary uppercase tracking-widest mb-4">Signal Metadata</h2>
                     <div className="text-xs font-mono space-y-1">
                       <p>Format: HLS / M3U8</p>
-                      <p>Status: <span className="text-retro-green">Online</span></p>
-                      <p>Latency: 24ms</p>
+                      <p>Status: <span className={activeChannel ? "text-retro-green" : "text-muted-foreground"}>{activeChannel ? "ONLINE" : "OFFLINE"}</span></p>
+                      <p>ID: {activeChannel?.id.split('-')[0] || "---"}</p>
                     </div>
                   </div>
                 </div>

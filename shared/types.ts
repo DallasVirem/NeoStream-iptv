@@ -9,6 +9,7 @@ export interface Playlist {
   url?: string;
   fileContent?: string;
   createdAt: number;
+  channelCount?: number;
 }
 export interface Channel {
   id: string;
@@ -34,9 +35,4 @@ export interface Program {
   description?: string;
   start: number; // epoch ms
   end: number;   // epoch ms
-}
-// User-related (Legacy from template but kept for structure)
-export interface User {
-  id: string;
-  name: string;
 }
