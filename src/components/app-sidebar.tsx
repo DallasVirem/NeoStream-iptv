@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from "react";
 import { Search, Radio, Heart, Loader2, PlayCircle } from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Sidebar,
   SidebarContent,
@@ -13,6 +14,8 @@ import {
 } from "@/components/ui/sidebar";
 import { Channel } from "@shared/types";
 import { cn } from "@/lib/utils";
+import { api } from "@/lib/api-client";
+import { toast } from "sonner";
 interface ChannelGuideProps {
   channels: Channel[];
   isLoading?: boolean;
@@ -21,6 +24,13 @@ interface ChannelGuideProps {
 }
 export function ChannelGuide({ channels, isLoading, onSelectChannel, activeChannelId }: ChannelGuideProps): JSX.Element {
   const [search, setSearch] = useState("");
+  const queryClient = useQueryClient();
+  const toggleFavorite = useMutation({
+    mutationFn: (id: string) => api(`/api/channels/${id}/favorite`, { method: 'POST' }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['channels'] });
+    }
+  });
   const filteredChannels = useMemo(() => {
     return channels.filter(c =>
       c.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -67,14 +77,14 @@ export function ChannelGuide({ channels, isLoading, onSelectChannel, activeChann
           <div className="p-8 text-center space-y-4">
             <Radio className="h-12 w-12 mx-auto text-white/10" />
             <p className="text-xs font-mono text-muted-foreground uppercase leading-relaxed">
-              No transmission sources found. Add a playlist to begin.
+              No transmission sources found.
             </p>
           </div>
         )}
         {favorites.length > 0 && (
           <SidebarGroup>
             <SidebarGroupLabel className="text-xs font-mono text-retro-pink uppercase tracking-widest px-4 py-2 flex items-center gap-2">
-              <Heart className="h-3 w-3 fill-retro-pink" /> Priority Links
+              <Heart className="h-3 w-3 fill-retro-pink" /> Priority
             </SidebarGroupLabel>
             <SidebarMenu>
               {favorites.map((channel) => (
@@ -83,6 +93,7 @@ export function ChannelGuide({ channels, isLoading, onSelectChannel, activeChann
                   channel={channel}
                   isActive={activeChannelId === channel.id}
                   onClick={() => onSelectChannel?.(channel)}
+                  onToggleFav={() => toggleFavorite.mutate(channel.id)}
                 />
               ))}
             </SidebarMenu>
@@ -100,6 +111,7 @@ export function ChannelGuide({ channels, isLoading, onSelectChannel, activeChann
                   channel={channel}
                   isActive={activeChannelId === channel.id}
                   onClick={() => onSelectChannel?.(channel)}
+                  onToggleFav={() => toggleFavorite.mutate(channel.id)}
                 />
               ))}
             </SidebarMenu>
@@ -109,34 +121,42 @@ export function ChannelGuide({ channels, isLoading, onSelectChannel, activeChann
     </Sidebar>
   );
 }
-function ChannelItem({ channel, isActive, onClick }: { channel: Channel, isActive: boolean, onClick: () => void }) {
+function ChannelItem({ channel, isActive, onClick, onToggleFav }: { channel: Channel, isActive: boolean, onClick: () => void, onToggleFav: () => void }) {
   return (
     <SidebarMenuItem>
       <SidebarMenuButton
         onClick={onClick}
         className={cn(
-          "group h-12 transition-all duration-200 border-l-2 border-transparent",
+          "group h-14 transition-all duration-200 border-l-2 border-transparent",
           isActive ? "bg-primary/10 border-primary text-primary" : "hover:bg-white/5"
         )}
       >
         <div className="flex items-center justify-between w-full px-1">
           <div className="flex items-center gap-3 overflow-hidden">
             <div className={cn(
-              "flex items-center justify-center h-8 w-8 rounded bg-background border transition-colors",
+              "flex items-center justify-center h-8 w-8 rounded bg-background border transition-colors shrink-0",
               isActive ? "border-primary/50 text-primary shadow-neon-purple" : "border-white/10 group-hover:border-primary/30"
             )}>
               {isActive ? <PlayCircle className="h-4 w-4" /> : <Radio className="h-4 w-4" />}
             </div>
-            <span className={cn(
-              "truncate text-sm font-mono uppercase tracking-tight",
-              isActive && "font-bold"
-            )}>
-              {channel.name}
-            </span>
+            <div className="flex flex-col overflow-hidden text-left">
+              <span className={cn(
+                "truncate text-sm font-mono uppercase tracking-tight",
+                isActive && "font-bold"
+              )}>
+                {channel.name}
+              </span>
+              <span className="text-[10px] text-muted-foreground truncate uppercase font-mono">
+                {channel.groupTitle || "General"}
+              </span>
+            </div>
           </div>
-          {channel.isFavorite && !isActive && (
-            <Heart className="h-3 w-3 fill-retro-pink/50 text-retro-pink/50" />
-          )}
+          <button 
+            onClick={(e) => { e.stopPropagation(); onToggleFav(); }}
+            className="p-2 hover:scale-110 transition-transform"
+          >
+            <Heart className={cn("h-3 w-3", channel.isFavorite ? "fill-retro-pink text-retro-pink" : "text-muted-foreground/30")} />
+          </button>
         </div>
       </SidebarMenuButton>
     </SidebarMenuItem>

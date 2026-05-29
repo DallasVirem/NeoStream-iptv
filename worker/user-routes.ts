@@ -1,8 +1,9 @@
 import { Hono } from "hono";
 import type { Env } from './core-utils';
-import { PlaylistEntity, ChannelEntity } from "./entities";
+import { PlaylistEntity, ChannelEntity, EpgSourceEntity, ProgramEntity } from "./entities";
 import { parseM3U } from "./m3u-parser";
-import { ok, bad, notFound, isStr } from './core-utils';
+import { parseXMLTV } from "./epg-parser";
+import { ok, bad, notFound } from './core-utils';
 export function userRoutes(app: Hono<{ Bindings: Env }>) {
   // PLAYLISTS
   app.get('/api/playlists', async (c) => {
@@ -32,34 +33,66 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
       createdAt: Date.now(),
       channelCount: channels.length
     });
-    // Create channels in batches
     await Promise.all(channels.map(ch => ChannelEntity.create(c.env, ch)));
     return ok(c, playlist);
   });
   app.delete('/api/playlists/:id', async (c) => {
     const id = c.req.param('id');
     const deleted = await PlaylistEntity.delete(c.env, id);
-    if (deleted) {
-      await ChannelEntity.deleteByPlaylist(c.env, id);
+    if (deleted) await ChannelEntity.deleteByPlaylist(c.env, id);
+    return ok(c, { id, deleted });
+  });
+  // EPG SOURCES
+  app.get('/api/epg-sources', async (c) => {
+    const page = await EpgSourceEntity.list(c.env);
+    return ok(c, page);
+  });
+  app.post('/api/epg-sources', async (c) => {
+    const { name, url, content } = (await c.req.json()) as { name: string; url?: string; content?: string };
+    let xmlContent = content || "";
+    if (url && !content) {
+      try {
+        const resp = await fetch(url);
+        xmlContent = await resp.text();
+      } catch (e) {
+        return bad(c, "Could not fetch EPG");
+      }
     }
+    const sourceId = crypto.randomUUID();
+    const programs = parseXMLTV(xmlContent);
+    const source = await EpgSourceEntity.create(c.env, {
+      id: sourceId,
+      name: name || "EPG Source",
+      url,
+      createdAt: Date.now()
+    });
+    // For performance, we save programs individually (or could batch if core-utils allowed)
+    await Promise.all(programs.map(p => ProgramEntity.create(c.env, p)));
+    return ok(c, source);
+  });
+  app.delete('/api/epg-sources/:id', async (c) => {
+    const id = c.req.param('id');
+    const deleted = await EpgSourceEntity.delete(c.env, id);
     return ok(c, { id, deleted });
   });
   // CHANNELS
   app.get('/api/channels', async (c) => {
-    const playlistId = c.req.query('playlistId');
-    if (playlistId) {
-      const channels = await ChannelEntity.listByPlaylist(c.env, playlistId);
-      return ok(c, { items: channels, next: null });
-    }
-    const page = await ChannelEntity.list(c.env, null, 500);
+    const page = await ChannelEntity.list(c.env, null, 1000);
     return ok(c, page);
   });
   app.post('/api/channels/:id/favorite', async (c) => {
     const id = c.req.param('id');
-    const channel = new ChannelEntity(c.env, id);
-    if (!await channel.exists()) return notFound(c, "Channel not found");
-    const state = await channel.getState();
-    const updated = await channel.mutate(s => ({ ...s, isFavorite: !s.isFavorite }));
+    const inst = new ChannelEntity(c.env, id);
+    if (!await inst.exists()) return notFound(c);
+    const updated = await inst.mutate(s => ({ ...s, isFavorite: !s.isFavorite }));
     return ok(c, updated);
+  });
+  app.get('/api/channels/:id/programs', async (c) => {
+    const id = c.req.param('id');
+    const channel = new ChannelEntity(c.env, id);
+    if (!await channel.exists()) return notFound(c);
+    const state = await channel.getState();
+    const programs = await ProgramEntity.listByChannel(c.env, state.epgId || state.name);
+    return ok(c, programs);
   });
 }
