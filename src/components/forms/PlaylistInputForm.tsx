@@ -1,125 +1,78 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Globe, FileUp, Zap, Loader2, Radio } from 'lucide-react';
+import { Globe, FileUp, Zap } from 'lucide-react';
 import { toast } from 'sonner';
-import { api } from '@/lib/api-client';
-import { useQueryClient } from '@tanstack/react-query';
 const schema = z.object({
   name: z.string().min(2, "Station name required"),
   url: z.string().url("Invalid transmission URL").optional().or(z.literal('')),
 });
 export function PlaylistInputForm({ onSuccess }: { onSuccess: () => void }) {
-  const queryClient = useQueryClient();
-  const [fileContent, setFileContent] = useState<string | null>(null);
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({
     resolver: zodResolver(schema),
   });
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      setFileContent(event.target?.result as string);
-      toast.success("File Loaded", { description: `${file.name} is ready for sync.` });
-    };
-    reader.readAsText(file);
-  };
   const onSubmit = async (data: any) => {
-    try {
-      await api('/api/playlists', {
-        method: 'POST',
-        body: JSON.stringify({
-          name: data.name,
-          url: data.url,
-          content: fileContent
-        })
+    // Phase 1: Mock action
+    console.log("Adding station:", data);
+    toast.info("Establishing signal link...", {
+      description: `Targeting ${data.name}...`
+    });
+    setTimeout(() => {
+      toast.success("Signal Established", {
+        description: `${data.name} has been synchronized.`
       });
-      toast.success("Signal Synchronized", {
-        description: `${data.name} has been added to your guide.`
-      });
-      queryClient.invalidateQueries({ queryKey: ['playlists'] });
-      queryClient.invalidateQueries({ queryKey: ['channels'] });
       onSuccess();
-    } catch (error: any) {
-      toast.error("Connection Failed", { description: error.message });
-    }
+    }, 1500);
   };
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 pt-4">
-      <div className="space-y-3">
-        <div className="space-y-1.5">
-          <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground/70">Station Name</Label>
-          <Input
-            {...register('name')}
-            placeholder="e.g. Premium Entertainment"
-            className="bg-muted/50 border-border focus:ring-primary h-11"
-          />
-          {errors.name && <p className="text-[10px] text-destructive font-bold uppercase tracking-tight">{errors.name.message as string}</p>}
-        </div>
-        <div className="space-y-1.5">
-          <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground/70">M3U Playlist URL</Label>
-          <div className="relative">
-            <Input
-              {...register('url')}
-              placeholder="https://example.com/playlist.m3u"
-              className="bg-muted/50 border-border pl-10 focus:ring-primary h-11"
-            />
-            <Globe className="absolute left-3.5 top-3.5 h-4 w-4 text-muted-foreground/60" />
-          </div>
-          {errors.url && <p className="text-[10px] text-destructive font-bold uppercase tracking-tight">{errors.url.message as string}</p>}
-        </div>
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 p-2">
+      <div className="space-y-2">
+        <Label className="text-xs font-mono uppercase tracking-widest text-muted-foreground">Station Name</Label>
+        <Input 
+          {...register('name')}
+          placeholder="e.g. CYBER_NETWORK_ALPHA" 
+          className="bg-retro-dark/50 border-primary/30 font-mono text-primary focus:ring-primary"
+        />
+        {errors.name && <p className="text-xs text-retro-pink font-mono">{errors.name.message as string}</p>}
       </div>
-      <div className="space-y-4 pt-2">
-        <Button
-          type="submit"
+      <div className="space-y-2">
+        <Label className="text-xs font-mono uppercase tracking-widest text-muted-foreground">M3U Transmission URL</Label>
+        <div className="relative">
+          <Input 
+            {...register('url')}
+            placeholder="http://iptv.server/playlist.m3u" 
+            className="bg-retro-dark/50 border-secondary/30 font-mono text-secondary pl-10 focus:ring-secondary"
+          />
+          <Globe className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+        </div>
+        {errors.url && <p className="text-xs text-retro-pink font-mono">{errors.url.message as string}</p>}
+      </div>
+      <div className="pt-4 flex flex-col gap-3">
+        <Button 
+          type="submit" 
           disabled={isSubmitting}
-          className="w-full h-11 font-bold bg-primary text-primary-foreground hover:bg-primary/90 shadow-glow transition-all"
+          className="w-full btn-retro group"
         >
-          {isSubmitting ? (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          ) : (
-            <Radio className="mr-2 h-4 w-4" />
-          )}
-          Connect Media Source
+          <Zap className="mr-2 h-4 w-4 group-hover:animate-pulse" />
+          Synchronize Source
         </Button>
         <div className="relative py-2">
-          <div className="absolute inset-0 flex items-center">
-            <span className="w-full border-t border-border" />
-          </div>
-          <div className="relative flex justify-center">
-            <span className="bg-background px-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground/40">
-              Alternative
-            </span>
-          </div>
+          <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-white/5" /></div>
+          <div className="relative flex justify-center text-2xs uppercase tracking-widest"><span className="bg-background px-2 text-muted-foreground">Or upload local data</span></div>
         </div>
-        <div>
-          <Input
-            type="file"
-            accept=".m3u,.m3u8"
-            onChange={handleFileUpload}
-            className="hidden"
-            id="m3u-upload"
-          />
-          <Button
-            asChild
-            variant="outline"
-            className="w-full h-11 border-dashed border-border hover:border-primary/50 hover:bg-primary/5 transition-colors cursor-pointer"
-          >
-            <label htmlFor="m3u-upload" className="flex items-center justify-center">
-              <FileUp className="mr-2 h-4 w-4" />
-              {fileContent ? (
-                <span className="text-primary">File Attached</span>
-              ) : (
-                <span className="text-muted-foreground">Upload Local Playlist</span>
-              )}
-            </label>
-          </Button>
-        </div>
+        <Button 
+          type="button" 
+          variant="outline" 
+          className="w-full border-dashed border-white/10 font-mono text-xs uppercase"
+          onClick={() => toast.error("Hardware link required", { description: "Direct file upload available in Phase 2." })}
+        >
+          <FileUp className="mr-2 h-4 w-4" />
+          Select Data Capsule (.m3u)
+        </Button>
       </div>
     </form>
   );
